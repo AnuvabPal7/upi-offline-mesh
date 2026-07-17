@@ -4,8 +4,8 @@ A Spring Boot backend that demonstrates **offline UPI payments routed through a 
 
 This repo is the **server side** of that system, plus a software simulator of the mesh so you can demo the whole flow on a single laptop without any real Bluetooth hardware.
 
-🔗 **Live demo:** `https://<your-render-service>.onrender.com` *(replace with your actual Render URL)*
-Deployed on Render (Docker) with a MySQL database on Railway.
+🔗 **Live demo:** https://upi-offline-mesh-q2oy.onrender.com
+Deployed on Render using Docker, with TiDB as the cloud database.
 
 ---
 
@@ -43,7 +43,7 @@ You'll see all four in the dashboard.
 ### Prerequisites
 
 - **JDK 17 or newer** installed and on PATH (or `JAVA_HOME` set). Check with `java -version`.
-- A **MySQL database** — either a local MySQL instance or a free one on [Railway](https://railway.app).
+- A **TiDB Cloud** database (or a local MySQL instance, since TiDB is MySQL-compatible).
 - That's it. No Redis, no manual Maven install (the wrapper handles it).
 
 ### Set environment variables
@@ -206,7 +206,7 @@ This test creates one packet, fires 3 threads at `BridgeIngestionService.ingest(
 │       @Version on Account = optimistic locking (defense in depth)       │
 │       │                                                                 │
 │       ▼                                                                 │
-│  MySQL (Railway) — persists accounts, transactions, ledger              │
+│  TiDB — persists accounts, transactions, ledger                         │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -403,7 +403,7 @@ This is a teaching demo, hardened in a few places but still a demo in others. To
 
 | What's in the demo | What it would be in production |
 |---|---|
-| ~~H2 in-memory DB~~ → **MySQL (Railway)** ✅ | PostgreSQL / MySQL with replicas — already true in spirit, would add replicas/backups |
+| ~~H2 in-memory DB~~ → **TiDB Cloud** ✅ | PostgreSQL / MySQL with replicas — already true in spirit, would add replicas/backups |
 | ~~No auth on `/api/bridge/ingest`~~ → **Shared API key** ✅ | Mutual TLS or signed bridge-node certificates per device |
 | `ConcurrentHashMap` for idempotency | Redis with `SET NX EX`, shared across replicas |
 | RSA keypair regenerated on every startup | Private key in HSM (AWS KMS, HashiCorp Vault). Public key cached on devices. |
@@ -436,7 +436,7 @@ For a college / portfolio project: name the concept honestly as **"mesh-routed d
 This app is deployed using:
 
 - **Backend:** [Render](https://render.com), built via the included `Dockerfile` (multi-stage: Maven build → JRE runtime).
-- **Database:** [Railway](https://railway.app) MySQL, connected via its public TCP proxy.
+- **Database:** TiDB Cloud (MySQL-compatible).
 - **Environment variables set on Render:** `DB_URL`, `DB_USER`, `DB_PASSWORD`, `BRIDGE_API_KEY`.
 
 To redeploy after changes: push to the connected GitHub branch — Render auto-builds and redeploys.
@@ -455,7 +455,7 @@ To redeploy after changes: push to the connected GitHub branch — Render auto-b
 
 **Tests fail intermittently** — The concurrency test is timing-sensitive. If it ever flakes, run it 3x; if it consistently fails on your hardware, file the actual failure output.
 
-**`Communications link failure` on startup** — Your `DB_URL`/`DB_USER`/`DB_PASSWORD` env vars are missing or wrong, or Railway's public networking proxy isn't enabled on the database.
+**`Communications link failure` on startup** — Your `DB_URL`/`DB_USER`/`DB_PASSWORD` environment variables are missing or incorrect, or the database isn't reachable.
 
 **`401` on `/api/bridge/ingest`** — Check that `BRIDGE_API_KEY` is set the same way in both your environment and the `X-Bridge-Api-Key` header the client sends.
 
