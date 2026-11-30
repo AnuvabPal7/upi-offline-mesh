@@ -9,6 +9,25 @@ Deployed on Render using Docker, with TiDB as the cloud database.
 
 ---
 
+## Screenshots
+
+### Demo Dashboard
+Compose a payment, run gossip rounds across the simulated mesh, and watch balances and the ledger update.
+
+![Demo Dashboard](screenshots/dashboard.png)
+
+### Exactly-Once Settlement
+Duplicate deliveries of the same packet are dropped, so the sender is debited once.
+
+![Exactly-Once Settlement](screenshots/feature.png)
+
+### Protected Ingestion Endpoint
+Requests to the bridge endpoint without a valid API key are rejected with a 401 error.
+
+![Protected Ingestion Endpoint](screenshots/protected-api.png)
+
+---
+
 ## Table of Contents
 
 1. [What this demo proves](#what-this-demo-proves)
@@ -62,7 +81,7 @@ On Windows (PowerShell), set them per-session like:
 $env:DB_URL="jdbc:mysql://localhost:3306/upimesh"
 $env:DB_USER="root"
 $env:DB_PASSWORD="yourpassword"
-$env:BRIDGE_API_KEY="demo-key-12345"
+$env:BRIDGE_API_KEY="choose-a-long-random-string"
 ```
 
 ### Run on Windows
@@ -375,7 +394,9 @@ Response (success):
 Response (missing/wrong API key):
 ```json
 {
-  "error": "Invalid or missing API key"
+  "status": 401,
+  "error": "Unauthorized",
+  "message": "Invalid or missing API key"
 }
 ```
 HTTP status `401 Unauthorized`.
@@ -388,6 +409,8 @@ Run all tests:
 ```
 mvnw.cmd test
 ```
+
+> The tests start the full Spring context, so set the same environment variables as for running the app. Use a local or throwaway database, because the tests settle real payments in whatever database `DB_URL` points to.
 
 The three included tests:
 
